@@ -132,3 +132,6 @@ media/
 scripts/
 JSIViewXInventree-OX.md
 /static/
+venv/
+CLAUDE.md
+.claude/
