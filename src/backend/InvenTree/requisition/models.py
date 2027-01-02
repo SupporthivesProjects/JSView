@@ -3,7 +3,7 @@ from decimal import Decimal
 from django.conf import settings
 from django.db import models
 from django.utils.translation import gettext_lazy as _
-from costcard.models import CostCard, StonePlace
+from part.models import CostCard, StonePlace
 from purchase_order.models import PurchaseOrder
 
 

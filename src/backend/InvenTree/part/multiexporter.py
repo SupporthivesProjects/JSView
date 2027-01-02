@@ -216,7 +216,7 @@ class CostCardSheetBuilder:
         ]
         right = [
             ('Style :', card.our_style_no),
-            ('Category :', name_of(card.category)),
+            ('Category :', name_of(card.jewelry_category)),
             ('Sub Category :', name_of(card.sub_category)),
             ('Date :', timezone.now().strftime('%d %b %Y')),
             ('Modified By :', self.modified_by),

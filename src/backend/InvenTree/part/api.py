@@ -1,5 +1,6 @@
 """Provides a JSON API for the Part app."""
 
+from django.core.files.base import ContentFile
 from django.db.models import Count, F, Q
 from django.urls import include, path
 from django.utils.translation import gettext_lazy as _
@@ -9,12 +10,15 @@ from django_filters.rest_framework import DjangoFilterBackend
 from django_filters.rest_framework.filterset import FilterSet
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema, extend_schema_field
-from rest_framework import serializers
+from rest_framework import generics, serializers, status
+from rest_framework.pagination import LimitOffsetPagination
+from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 
 import common.filters
 import common.serializers
 import part.tasks as part_tasks
+from common.models import DataOutput
 from data_exporter.mixins import DataExportViewMixin
 from InvenTree.api import (
     BulkDeleteMixin,
@@ -47,12 +51,18 @@ from InvenTree.mixins import (
     UpdateAPI,
 )
 from InvenTree.tasks import offload_task
+from master.models import JewelryCategory
 from stock.models import StockLocation
 
 from . import serializers as part_serializers
+from .duplicates import duplicate_cost_card
 from .models import (
     BomItem,
     BomItemSubstitute,
+    CostCard,
+    CostCardColorStoneLine,
+    CostCardDiamondLine,
+    CostCardFinishLine,
     Part,
     PartCategory,
     PartCategoryParameterTemplate,
@@ -61,7 +71,10 @@ from .models import (
     PartSellPriceBreak,
     PartStocktake,
     PartTestTemplate,
+    StonePlace,
 )
+from .multiexporter import CostCardSheetBuilder
+from .permissions import CardsDataPermission, CostCardPermission
 
 
 class CategoryMixin:
@@ -1569,6 +1582,363 @@ class BomItemSubstituteDetail(RetrieveUpdateDestroyAPI):
     serializer_class = part_serializers.BomItemSubstituteSerializer
 
 
+class CardsPagination(LimitOffsetPagination):
+    """API endpoint class CardsPagination."""
+
+    default_limit = 10
+    max_limit = 100
+
+
+class StonePlaceList(DataExportViewMixin, ListCreateAPI):
+    """API endpoint class StonePlaceList."""
+
+    queryset = StonePlace.objects.all()
+    serializer_class = part_serializers.StonePlaceSerializer
+    pagination_class = CardsPagination
+    permission_classes = [CardsDataPermission]
+    filter_backends = SEARCH_ORDER_FILTER
+    filterset_fields = ['active']
+    search_fields = ['name', 'description']
+    ordering_fields = ['name', 'active']
+    ordering = 'name'
+
+
+class StonePlaceDetail(RetrieveUpdateDestroyAPI):
+    """API endpoint class StonePlaceDetail."""
+
+    queryset = StonePlace.objects.all()
+    serializer_class = part_serializers.StonePlaceSerializer
+    permission_classes = [CardsDataPermission]
+
+
+class CostCardFilter(FilterSet):
+    """Filters for the cost card list which keep the original query names."""
+
+    class Meta:
+        """Metaclass options."""
+
+        model = CostCard
+        fields = [
+            'vendor',
+            'customer',
+            'sub_category',
+            'metal_purity',
+            'finding_type',
+            'finding_item',
+            'active',
+        ]
+
+    category = rest_filters.ModelChoiceFilter(
+        field_name='jewelry_category', queryset=JewelryCategory.objects.all()
+    )
+
+    reference_style_no = rest_filters.CharFilter(field_name='IPN')
+
+
+class CostCardList(DataExportViewMixin, ListCreateAPI):
+    """API endpoint class CostCardList."""
+
+    queryset = CostCard.objects.prefetch_related(
+        'diamond_lines',
+        'colorstone_lines',
+        'finish_lines',
+    ).all()
+    serializer_class = part_serializers.CostCardSerializer
+    pagination_class = CardsPagination
+    permission_classes = [CostCardPermission]
+    filter_backends = SEARCH_ORDER_FILTER
+    filterset_class = CostCardFilter
+    search_fields = ['revision', 'name', 'keywords']
+    ordering_fields = [
+        'cost_card_no',
+        'our_style_no',
+        'created_at',
+        'final_amount',
+        'active',
+    ]
+    ordering_field_aliases = {'cost_card_no': 'revision', 'our_style_no': 'name'}
+    ordering = '-created_at'
+
+
+class CostCardDetail(RetrieveUpdateDestroyAPI):
+    """API endpoint class CostCardDetail."""
+
+    queryset = CostCard.objects.prefetch_related(
+        'diamond_lines',
+        'colorstone_lines',
+        'finish_lines',
+    ).all()
+    serializer_class = part_serializers.CostCardSerializer
+    permission_classes = [CostCardPermission]
+
+
+class CostCardImageUpload(generics.UpdateAPIView):
+    """API endpoint class CostCardImageUpload."""
+
+    queryset = CostCard.objects.all()
+    serializer_class = part_serializers.CostCardImageSerializer
+    permission_classes = [CostCardPermission]
+    parser_classes = [MultiPartParser, FormParser]
+
+
+class CostCardDiamondLineList(DataExportViewMixin, ListCreateAPI):
+    """API endpoint class CostCardDiamondLineList."""
+
+    queryset = CostCardDiamondLine.objects.all()
+    serializer_class = part_serializers.CostCardDiamondLineSerializer
+    pagination_class = CardsPagination
+    permission_classes = [CostCardPermission]
+    filter_backends = SEARCH_ORDER_FILTER
+    filterset_fields = [
+        'cost_card',
+        'shape',
+        'quality',
+        'stone_place',
+        'active',
+    ]
+    ordering_fields = [
+        'pk',
+        'created_at',
+        'pcs',
+        'cts',
+        'amount',
+    ]
+    ordering = 'pk'
+
+
+class CostCardDiamondLineDetail(RetrieveUpdateDestroyAPI):
+    """API endpoint class CostCardDiamondLineDetail."""
+
+    queryset = CostCardDiamondLine.objects.all()
+    serializer_class = part_serializers.CostCardDiamondLineSerializer
+    permission_classes = [CostCardPermission]
+
+
+class CostCardColorStoneLineList(DataExportViewMixin, ListCreateAPI):
+    """API endpoint class CostCardColorStoneLineList."""
+
+    queryset = CostCardColorStoneLine.objects.all()
+    serializer_class = part_serializers.CostCardColorStoneLineSerializer
+    pagination_class = CardsPagination
+    permission_classes = [CostCardPermission]
+    filter_backends = SEARCH_ORDER_FILTER
+    filterset_fields = [
+        'cost_card',
+        'shape',
+        'quality',
+        'stone_place',
+        'active',
+    ]
+    ordering_fields = [
+        'pk',
+        'created_at',
+        'pcs',
+        'cts',
+        'amount',
+    ]
+    ordering = 'pk'
+
+
+class CostCardColorStoneLineDetail(RetrieveUpdateDestroyAPI):
+    """API endpoint class CostCardColorStoneLineDetail."""
+
+    queryset = CostCardColorStoneLine.objects.all()
+    serializer_class = part_serializers.CostCardColorStoneLineSerializer
+    permission_classes = [CostCardPermission]
+
+
+class CostCardFinishLineList(DataExportViewMixin, ListCreateAPI):
+    """API endpoint class CostCardFinishLineList."""
+
+    queryset = CostCardFinishLine.objects.all()
+    serializer_class = part_serializers.CostCardFinishLineSerializer
+    pagination_class = CardsPagination
+    permission_classes = [CostCardPermission]
+    filter_backends = SEARCH_ORDER_FILTER
+    filterset_fields = [
+        'cost_card',
+        'finish_type',
+        'active',
+    ]
+    ordering_fields = [
+        'pk',
+        'created_at',
+        'rate',
+    ]
+    ordering = 'pk'
+
+
+class CostCardFinishLineDetail(RetrieveUpdateDestroyAPI):
+    """API endpoint class CostCardFinishLineDetail."""
+
+    queryset = CostCardFinishLine.objects.all()
+    serializer_class = part_serializers.CostCardFinishLineSerializer
+    permission_classes = [CostCardPermission]
+
+
+class CostCardDuplicate(generics.GenericAPIView):
+    """API endpoint class CostCardDuplicate."""
+
+    queryset = CostCard.objects.prefetch_related(
+        'diamond_lines',
+        'colorstone_lines',
+        'finish_lines',
+    ).all()
+    serializer_class = part_serializers.CostCardSerializer
+    permission_classes = [CostCardPermission]
+
+    def post(self, request, pk):
+        cost_card = self.get_object()
+        new_cost_card = duplicate_cost_card(cost_card, user=request.user)
+        serializer = self.get_serializer(new_cost_card)
+
+        return Response(
+            {
+                'duplicated': serializer.data,
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class CostCardPicturePresentation(DataExportViewMixin, generics.ListAPIView):
+    """API endpoint class CostCardPicturePresentation."""
+
+    queryset = CostCard.objects.select_related('metal_purity').prefetch_related('diamond_lines__stone')
+    serializer_class = part_serializers.CostCardPicturePresentationSerializer
+    pagination_class = None
+    permission_classes = [CostCardPermission]
+
+    STONE_FIELDS = ('shape', 'mm_size', 'sieve_size', 'stone', 'color', 'cut', 'quality', 'pointer')
+
+    def _list_param(self, key):
+        params = self.request.query_params
+        raw = params.getlist(key) if hasattr(params, 'getlist') else params.get(key, [])
+        raw = raw if isinstance(raw, (list, tuple)) else [raw]
+        values = []
+        for value in raw:
+            values.extend(v.strip().strip('\'"') for v in str(value).strip('[]() ').split(',') if v.strip())
+        return values
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        nos = self._list_param('cost_card_nos')
+        ids = [i for i in self._list_param('cost_card_ids') if i.isdigit()]
+        if nos:
+            queryset = queryset.filter(revision__in=nos)
+        if ids:
+            queryset = queryset.filter(pk__in=ids)
+        return queryset
+
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        for key in ('duty_pct', 'margin_pct', 'gold_troy_ounce', 'silver_troy_ounce'):
+            value = self.request.query_params.get(key)
+            if value not in (None, ''):
+                context[key] = value
+        return context
+
+    @staticmethod
+    def _name_label(value):
+        return '' if value is None else str(getattr(value, 'name', value))
+
+    @staticmethod
+    def _number_label(value):
+        return '' if value is None else format(value.normalize(), 'f')
+
+    @staticmethod
+    def _mm_size_label(value):
+        return '' if value is None else str(value.mm_size)
+
+    def _stone_key(self, line):
+        special = {'pointer': self._number_label, 'mm_size': self._mm_size_label}
+        return tuple(special.get(f, self._name_label)(getattr(line, f)) for f in self.STONE_FIELDS)
+
+    def _stones(self, queryset):
+        rows = {}
+        for card in queryset:
+            for line in [*card.diamond_lines.all(), *card.colorstone_lines.all()]:
+                key = self._stone_key(line)
+                if key not in rows:
+                    rows[key] = {**dict(zip(self.STONE_FIELDS, key)), 'rate': line.rate}
+        return list(rows.values())
+
+    def list(self, request, *args, **kwargs):
+        response = super().list(request, *args, **kwargs)
+        if request.query_params.get('export'):
+            return response
+        queryset = self.filter_queryset(self.get_queryset())
+        return Response({'results': response.data, 'stones': self._stones(queryset)})
+
+
+class CostCardRepresentation(generics.GenericAPIView):
+    """API endpoint class CostCardRepresentation."""
+
+    queryset = CostCard.objects.select_related(
+        'metal_purity__metal_type', 'vendor', 'customer', 'jewelry_category', 'sub_category',
+    ).prefetch_related(
+        'diamond_lines__shape', 'diamond_lines__mm_size', 'diamond_lines__stone',
+        'diamond_lines__color', 'diamond_lines__cut', 'diamond_lines__setting',
+        'colorstone_lines__shape', 'colorstone_lines__mm_size', 'colorstone_lines__stone',
+        'colorstone_lines__color', 'colorstone_lines__cut', 'colorstone_lines__setting',
+        'finish_lines__finish_type',
+    )
+    permission_classes = [CostCardPermission]
+
+    def _list_param(self, key):
+        params = self.request.query_params
+        raw = params.getlist(key) if hasattr(params, 'getlist') else params.get(key, [])
+        raw = raw if isinstance(raw, (list, tuple)) else [raw]
+        values = []
+        for value in raw:
+            values.extend(v.strip().strip('\'"') for v in str(value).strip('[]() ').split(',') if v.strip())
+        return values
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        nos = self._list_param('cost_card_nos')
+        ids = [i for i in self._list_param('cost_card_ids') if i.isdigit()]
+        if nos:
+            queryset = queryset.filter(revision__in=nos)
+        if ids:
+            queryset = queryset.filter(pk__in=ids)
+        return queryset
+
+    def _overrides(self):
+        params = self.request.query_params
+        keys = ('duty_pct', 'margin_pct', 'gold_troy_ounce', 'silver_troy_ounce')
+        return {key: params.get(key) for key in keys if params.get(key) not in (None, '')}
+
+    def _modified_by(self):
+        user = self.request.user
+        if not user or not user.is_authenticated:
+            return ''
+        return user.get_full_name() or user.get_username()
+
+    def get(self, request, *args, **kwargs):
+        queryset = self.filter_queryset(self.get_queryset())
+        builder = CostCardSheetBuilder(
+            overrides=self._overrides(),
+            modified_by=self._modified_by(),
+            sheet_title=lambda card: card.our_style_no,
+        )
+        content = builder.to_bytes(builder.build(queryset))
+
+        user = request.user if request.user.is_authenticated else None
+        output = DataOutput.objects.create(
+            user=user,
+            total=queryset.count(),
+            progress=100,
+            complete=True,
+            output_type=DataOutput.DataOutputTypes.EXPORT,
+            plugin='costcard-representation',
+        )
+        output.output.save('CostCardRepresentation.xlsx', ContentFile(content), save=True)
+
+        return Response(
+            common.serializers.DataOutputSerializer(output).data, status=200
+        )
+
+
 part_api_urls = [
     # Base URL for PartCategory API endpoints
     path(
@@ -1758,4 +2128,107 @@ bom_api_urls = [
     ),
     # Catch-all
     path('', BomList.as_view(), name='api-bom-list'),
+]
+
+cards_api_urls = [
+    path(
+        'stone-place/',
+        include([
+            path(
+                '<int:pk>/',
+                StonePlaceDetail.as_view(),
+                name='api-stone-place-detail',
+            ),
+            path(
+                '',
+                StonePlaceList.as_view(),
+                name='api-stone-place-list',
+            ),
+        ]),
+    ),
+    path(
+        'cost-card/',
+        include([
+            path(
+                '<int:pk>/',
+                include([
+                    path(
+                        'images/',
+                        CostCardImageUpload.as_view(),
+                        name='api-cost-card-images',
+                    ),
+                    path(
+                        'duplicate/',
+                        CostCardDuplicate.as_view(),
+                        name='api-cost-card-duplicate',
+                    ),
+                    path(
+                        '',
+                        CostCardDetail.as_view(),
+                        name='api-cost-card-detail',
+                    ),
+                ]),
+            ),
+            path(
+                '',
+                CostCardList.as_view(),
+                name='api-cost-card-list',
+            ),
+        ]),
+    ),
+    path(
+        'cost-card-diamond-line/',
+        include([
+            path(
+                '<int:pk>/',
+                CostCardDiamondLineDetail.as_view(),
+                name='api-cost-card-diamond-line-detail',
+            ),
+            path(
+                '',
+                CostCardDiamondLineList.as_view(),
+                name='api-cost-card-diamond-line-list',
+            ),
+        ]),
+    ),
+    path(
+        'cost-card-colorstone-line/',
+        include([
+            path(
+                '<int:pk>/',
+                CostCardColorStoneLineDetail.as_view(),
+                name='api-cost-card-colorstone-line-detail',
+            ),
+            path(
+                '',
+                CostCardColorStoneLineList.as_view(),
+                name='api-cost-card-colorstone-line-list',
+            ),
+        ]),
+    ),
+    path(
+        'cost-card-finish-line/',
+        include([
+            path(
+                '<int:pk>/',
+                CostCardFinishLineDetail.as_view(),
+                name='api-cost-card-finish-line-detail',
+            ),
+            path(
+                '',
+                CostCardFinishLineList.as_view(),
+                name='api-cost-card-finish-line-list',
+            ),
+        ]),
+    ),
+    path(
+        'picture-presentation/',
+        CostCardPicturePresentation.as_view(),
+        name='api-picture-presentation',
+    ),
+    path(
+        'costcard-representation/',
+        CostCardRepresentation.as_view(),
+        name='api-costcard-representation',
+    ),
 ]

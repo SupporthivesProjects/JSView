@@ -15,7 +15,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from company.models import Company
-from costcard.models import CostCard
+from part.models import CostCard
 from InvenTree.unit_test import InvenTreeAPITestCase
 from master.models import CourierService
 from purchase_order.models import PurchaseOrder, PurchaseOrderLine

@@ -1,6 +1,6 @@
 """Picture Presentation report (reuses costcard picture presentation logic)."""
 
-from costcard.api import CostCardPicturePresentation  # adjust to the module holding your costcard views
+from part.api import CostCardPicturePresentation  # adjust to the module holding your costcard views
 from jsreport.permissions import JSReportPermission  # adjust to where JSReportPermission lives
 from users.ruleset import RuleSetEnum
 

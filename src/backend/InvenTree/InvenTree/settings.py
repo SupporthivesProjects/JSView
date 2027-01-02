@@ -317,7 +317,6 @@ INSTALLED_APPS = [
 
 
     'master.apps.MasterConfig',
-    'costcard.apps.CostCardConfig',
     'purchase_order.apps.PurchaseOrderConfig',
     'vendor_shipment.apps.VendorShipmentConfig',
     'properties.apps.PropertiesConfig',

@@ -2045,3 +2045,14 @@ class PartCopyBOMSerializer(serializers.Serializer):
             include_inherited=data.get('include_inherited', False),
             copy_substitutes=data.get('copy_substitutes', True),
         )
+
+
+from .costcard_serializers import (  # noqa: E402, F401
+    CostCardColorStoneLineSerializer,
+    CostCardDiamondLineSerializer,
+    CostCardFinishLineSerializer,
+    CostCardImageSerializer,
+    CostCardPicturePresentationSerializer,
+    CostCardSerializer,
+    StonePlaceSerializer,
+)

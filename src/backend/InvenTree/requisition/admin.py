@@ -52,7 +52,7 @@ class FluteEntryLineAdmin(admin.ModelAdmin):
     search_fields = (
         'flute_entry__invoice_no',
         'purchase_order__pono',
-        'cost_card__our_style_no',
+        'cost_card__name',
     )
     autocomplete_fields = (
         'flute_entry',

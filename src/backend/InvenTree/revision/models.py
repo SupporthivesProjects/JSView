@@ -17,7 +17,7 @@ class RevisionFieldsMixin(models.Model):
 class CostCardVersion(RevisionFieldsMixin):
     """Historical version of a cost card."""
 
-    cost_card = models.ForeignKey('costcard.CostCard', on_delete=models.CASCADE, related_name='versions', verbose_name=_('Cost Card'), help_text=_('Cost card associated with this version.'))
+    cost_card = models.ForeignKey('part.CostCard', on_delete=models.CASCADE, related_name='versions', verbose_name=_('Cost Card'), help_text=_('Cost card associated with this version.'))
     version = models.PositiveIntegerField(verbose_name=_('Version'), help_text=_('Sequential version number of the cost card.'))
     data = models.JSONField(verbose_name=_('Data'), help_text=_('Complete snapshot of the cost card and its related data.'))
 

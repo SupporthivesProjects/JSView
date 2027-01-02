@@ -4,7 +4,10 @@ from decimal import Decimal
 from django.db import transaction
 from django.db.models.fields.files import FieldFile
 
+from part.models import CostCard
 from revision.models import CostCardVersion
+
+SNAPSHOT_RELATIONS = ('diamond_lines', 'colorstone_lines', 'finish_lines')
 
 
 def serialize_value(value):
@@ -56,23 +59,10 @@ def build_cost_card_snapshot(cost_card):
         'cost_card': serialize_model(cost_card),
     }
 
-    for relation in cost_card._meta.related_objects:
-        if not relation.auto_created or not relation.one_to_many:
-            continue
-
-        accessor_name = relation.get_accessor_name()
-
-        if accessor_name in {'child_cards', 'versions'}:
-            continue
-
-        manager = getattr(cost_card, accessor_name, None)
-
-        if manager is None:
-            continue
-
+    for accessor_name in SNAPSHOT_RELATIONS:
         snapshot[accessor_name] = [
             serialize_model(instance)
-            for instance in manager.all()
+            for instance in getattr(cost_card, accessor_name).all()
         ]
 
     return snapshot
@@ -80,13 +70,7 @@ def build_cost_card_snapshot(cost_card):
 
 @transaction.atomic
 def create_cost_card_version(cost_card, user=None):
-    cost_card_model = cost_card.__class__
-
-    cost_card = (
-        cost_card_model.objects
-        .select_for_update()
-        .get(pk=cost_card.pk)
-    )
+    cost_card = CostCard.objects.select_for_update().get(pk=cost_card.pk)
 
     last_version = (
         CostCardVersion.objects

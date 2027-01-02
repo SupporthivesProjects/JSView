@@ -12,6 +12,7 @@ from InvenTree.serializers import InvenTreeModelSerializer
 from data_exporter.mixins import DataExportSerializerMixin
 from importer.mixins import DataImportSerializerMixin
 from importer.registry import register_importer
+from master.models import JewelryCategory
 
 from revision.costcard.services import create_cost_card_version
 
@@ -270,7 +271,24 @@ class CostCardSerializer(
 
     stone_lines_rate = drf_serializers.SerializerMethodField()
 
-    front_view = SafeImageField(read_only=True)
+    cost_card_no = drf_serializers.CharField(source='revision', read_only=True)
+    our_style_no = drf_serializers.CharField(source='name', max_length=100)
+    reference_style_no = drf_serializers.CharField(
+        source='IPN', max_length=100,
+        required=False, allow_blank=True, allow_null=True,
+    )
+    vendor_style_no = drf_serializers.CharField(
+        source='keywords', max_length=250,
+        required=False, allow_blank=True, allow_null=True,
+    )
+    category = drf_serializers.PrimaryKeyRelatedField(
+        source='jewelry_category', queryset=JewelryCategory.objects.all(),
+        required=False, allow_null=True,
+    )
+    remarks_full = drf_serializers.CharField(
+        source='notes', required=False, allow_blank=True, allow_null=True,
+    )
+    front_view = SafeImageField(source='image', read_only=True)
     side_view = SafeImageField(read_only=True)
     back_view = SafeImageField(read_only=True)
 
@@ -289,6 +307,7 @@ class CostCardSerializer(
 
     class Meta:
         model = CostCard
+        validators = []
         fields = [
             'pk',
             'cost_card_no',
@@ -450,24 +469,9 @@ class CostCardSerializer(
             ).to_internal_value(finish_lines)
 
         if self.instance is None:
-            validated_data['cost_card_no'] = self._generate_cost_card_no()
+            validated_data['revision'] = CostCard.next_cost_card_no()
 
         return validated_data
-
-    def _generate_cost_card_no(self):
-        last_card = CostCard.objects.order_by('-id').first()
-
-        if last_card and last_card.cost_card_no:
-            digits = ''.join(
-                char
-                for char in last_card.cost_card_no
-                if char.isdigit()
-            )
-
-            if digits:
-                return str(int(digits) + 1)
-
-        return '1'
 
     def _scalar_fields(self, validated_data):
         return {
@@ -482,7 +486,7 @@ class CostCardSerializer(
         colorstone_lines = validated_data.pop('colorstone_lines', [])
         finish_lines = validated_data.pop('finish_lines', [])
 
-        validated_data['cost_card_no'] = self._generate_cost_card_no()
+        validated_data['revision'] = CostCard.next_cost_card_no()
 
         cost_card = CostCard.objects.create(
             **self._scalar_fields(validated_data)
@@ -525,7 +529,7 @@ class CostCardSerializer(
         colorstone_lines = validated_data.pop('colorstone_lines', None)
         finish_lines = validated_data.pop('finish_lines', None)
 
-        validated_data.pop('cost_card_no', None)
+        validated_data.pop('revision', None)
 
         for attr, value in self._scalar_fields(validated_data).items():
             setattr(instance, attr, value)
@@ -617,6 +621,8 @@ class CostCardSerializer(
 
 
 class CostCardImageSerializer(InvenTreeModelSerializer):
+    front_view = SafeImageField(source='image', required=False, allow_null=True)
+
     class Meta:
         model = CostCard
         fields = [
@@ -674,8 +680,9 @@ class CostCardPicturePresentationSerializer(
     InvenTreeModelSerializer,
 ):
     picture = drf_serializers.SerializerMethodField(label='Picture')
-    our_style_no = drf_serializers.CharField(label='JS Style No.')
+    our_style_no = drf_serializers.CharField(source='name', label='JS Style No.')
     vendor_style_no = drf_serializers.CharField(
+        source='keywords',
         label='Vendor Style No.',
         allow_null=True,
     )

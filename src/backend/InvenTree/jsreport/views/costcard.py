@@ -7,7 +7,7 @@ from rest_framework import serializers as drf_serializers
 from InvenTree.filters import SEARCH_ORDER_FILTER
 from InvenTree.mixins import ListAPI
 
-from costcard.models import CostCard
+from part.models import CostCard
 from users.ruleset import RuleSetEnum
 
 from jsreport.exports import JSReportExportMixin

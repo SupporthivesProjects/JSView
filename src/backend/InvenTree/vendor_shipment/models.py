@@ -15,7 +15,7 @@ from django.db import models
 from django.utils.translation import gettext_lazy as _
 
 from company.models import Company
-from costcard.models import CostCard
+from part.models import CostCard
 from master.models import CourierService
 from purchase_order.models import PurchaseOrder
 

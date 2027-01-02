@@ -4,7 +4,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from company.models import Company
-from costcard.models import CostCard, CostCardDiamondLine, CostCardFinishLine
+from part.models import CostCard, CostCardDiamondLine, CostCardFinishLine
 from InvenTree.unit_test import InvenTreeAPITestCase
 from master.models import (
     ACExecutive,
@@ -47,7 +47,7 @@ class POCostCardSnapshotTests(TestCase):
         shape, _ = DiamondShape.objects.get_or_create(name='Round')
         finish, _ = FinishType.objects.get_or_create(name='Matte')
 
-        from costcard.models import CostCardDiamondLine
+        from part.models import CostCardDiamondLine
 
         CostCardDiamondLine.objects.create(
             cost_card=self.card,

@@ -382,11 +382,11 @@ def get_ruleset_models() -> dict:
         RuleSetEnum.PROPERTIES_COLOR_STONE_RATE: ['properties_colorstonerate'],
 
         # Cost Card
-        RuleSetEnum.COST_CARD_STONE_PLACE: ['costcard_stoneplace'],
-        RuleSetEnum.COST_CARD: ['costcard_costcard'],
-        RuleSetEnum.COST_CARD_DIAMOND_LINE: ['costcard_costcarddiamondline'],
-        RuleSetEnum.COST_CARD_COLOR_STONE_LINE: ['costcard_costcardcolorstoneline'],
-        RuleSetEnum.COST_CARD_FINISH_LINE: ['costcard_costcardfinishline'],
+        RuleSetEnum.COST_CARD_STONE_PLACE: ['part_stoneplace'],
+        RuleSetEnum.COST_CARD: ['part_costcard'],
+        RuleSetEnum.COST_CARD_DIAMOND_LINE: ['part_costcarddiamondline'],
+        RuleSetEnum.COST_CARD_COLOR_STONE_LINE: ['part_costcardcolorstoneline'],
+        RuleSetEnum.COST_CARD_FINISH_LINE: ['part_costcardfinishline'],
         RuleSetEnum.COST_CARD_VERSION: ['revision_costcardversion'],
 
         # Purchase (same PurchaseOrder model, exposed as Requests and Orders)
