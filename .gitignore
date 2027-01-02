@@ -131,3 +131,4 @@ src/backend/InvenTree/properties/migrations/__pycache__/
 media/
 scripts/
 JSIViewXInventree-OX.md
+/static/
