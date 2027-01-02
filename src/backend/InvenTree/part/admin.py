@@ -11,7 +11,6 @@ class PartAdmin(admin.ModelAdmin):
 
     list_display = ('full_name', 'description', 'total_stock', 'category')
 
-    list_filter = ('active', 'assembly', 'is_template', 'virtual')
 
     search_fields = (
         'name',
@@ -124,7 +123,6 @@ class StonePlaceAdmin(admin.ModelAdmin):
 
     list_display = ('name', 'description', 'active', 'created_at', 'updated_at')
     search_fields = ('name', 'description')
-    list_filter = ('active',)
 
 
 class CostCardDiamondLineInline(admin.TabularInline):
@@ -269,7 +267,6 @@ class CostCardAdmin(admin.ModelAdmin):
 
     raw_id_fields = ('revision_of',)
 
-    list_filter = ('active', 'jewelry_category', 'sub_category')
 
     inlines = [
         CostCardDiamondLineInline,
@@ -311,7 +308,6 @@ class CostCardDiamondLineAdmin(admin.ModelAdmin):
         'stone_place',
     )
     raw_id_fields = ('rate_source',)
-    list_filter = ('active', 'shape', 'quality')
 
 
 @admin.register(models.CostCardColorStoneLine)
@@ -343,7 +339,6 @@ class CostCardColorStoneLineAdmin(admin.ModelAdmin):
         'stone_place',
     )
     raw_id_fields = ('rate_source',)
-    list_filter = ('active', 'shape', 'quality')
 
 
 @admin.register(models.CostCardFinishLine)
@@ -360,4 +355,3 @@ class CostCardFinishLineAdmin(admin.ModelAdmin):
     )
     search_fields = ('cost_card__revision', 'finish_type__name')
     autocomplete_fields = ('cost_card', 'finish_type')
-    list_filter = ('active', 'finish_type')

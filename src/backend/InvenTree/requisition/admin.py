@@ -24,10 +24,6 @@ class FluteEntryAdmin(admin.ModelAdmin):
     autocomplete_fields = (
         'prepby',
     )
-    list_filter = (
-        'flute_date',
-        'active',
-    )
 
 
 @admin.register(models.FluteEntryLine)
@@ -60,10 +56,6 @@ class FluteEntryLineAdmin(admin.ModelAdmin):
         'cost_card',
         'stone_place',
     )
-    list_filter = (
-        'stone_type',
-        'active',
-    )
 
 
 @admin.register(models.MetalSent)
@@ -90,8 +82,4 @@ class MetalSentAdmin(admin.ModelAdmin):
     autocomplete_fields = (
         'purchase_order',
         'prepby',
-    )
-    list_filter = (
-        'metal_sent_date',
-        'active',
     )

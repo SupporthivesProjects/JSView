@@ -21,7 +21,6 @@ class MachineSettingInline(admin.TabularInline):
 class MachineConfigAdmin(admin.ModelAdmin):
     """Custom admin with restricted id fields."""
 
-    list_filter = ['active']
     list_display = [
         'name',
         'machine_type',

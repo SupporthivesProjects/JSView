@@ -11,7 +11,6 @@ class DiamondStoneAdmin(admin.ModelAdmin):
 
     list_display = ('name', 'active', 'created_at')
     search_fields = ('name',)
-    list_filter = ('active',)
 
 
 @admin.register(models.DiamondCut)
@@ -20,7 +19,6 @@ class DiamondCutAdmin(admin.ModelAdmin):
 
     list_display = ('name', 'active', 'created_at')
     search_fields = ('name',)
-    list_filter = ('active',)
 
 
 @admin.register(models.DiamondShape)
@@ -29,7 +27,6 @@ class DiamondShapeAdmin(admin.ModelAdmin):
 
     list_display = ('name', 'active', 'created_at')
     search_fields = ('name',)
-    list_filter = ('active',)
 
 
 @admin.register(models.DiamondColor)
@@ -38,7 +35,6 @@ class DiamondColorAdmin(admin.ModelAdmin):
 
     list_display = ('name', 'active', 'created_at')
     search_fields = ('name',)
-    list_filter = ('active',)
 
 
 @admin.register(models.DiamondSize)
@@ -47,7 +43,6 @@ class DiamondSizeAdmin(admin.ModelAdmin):
 
     list_display = ('mm_size', 'sieve_size', 'active', 'created_at')
     search_fields = ('mm_size', 'sieve_size')
-    list_filter = ('active',)
 
 
 @admin.register(models.DiamondQuality)
@@ -56,7 +51,6 @@ class DiamondQualityAdmin(admin.ModelAdmin):
 
     list_display = ('name', 'active', 'created_at')
     search_fields = ('name',)
-    list_filter = ('active',)
 
 
 @admin.register(models.ColorStone)
@@ -65,7 +59,6 @@ class ColorStoneAdmin(admin.ModelAdmin):
 
     list_display = ('name', 'active', 'created_at')
     search_fields = ('name',)
-    list_filter = ('active',)
 
 
 @admin.register(models.ColorStoneCut)
@@ -74,7 +67,6 @@ class ColorStoneCutAdmin(admin.ModelAdmin):
 
     list_display = ('name', 'active', 'created_at')
     search_fields = ('name',)
-    list_filter = ('active',)
 
 
 @admin.register(models.ColorStoneShape)
@@ -83,7 +75,6 @@ class ColorStoneShapeAdmin(admin.ModelAdmin):
 
     list_display = ('name', 'active', 'created_at')
     search_fields = ('name',)
-    list_filter = ('active',)
 
 
 @admin.register(models.ColorStoneColor)
@@ -92,7 +83,6 @@ class ColorStoneColorAdmin(admin.ModelAdmin):
 
     list_display = ('name', 'active', 'created_at')
     search_fields = ('name',)
-    list_filter = ('active',)
 
 
 @admin.register(models.ColorStoneSize)
@@ -101,7 +91,6 @@ class ColorStoneSizeAdmin(admin.ModelAdmin):
 
     list_display = ('mm_size', 'sieve_size', 'active', 'created_at')
     search_fields = ('mm_size', 'sieve_size')
-    list_filter = ('active',)
 
 
 @admin.register(models.ColorStoneQuality)
@@ -110,7 +99,6 @@ class ColorStoneQualityAdmin(admin.ModelAdmin):
 
     list_display = ('name', 'active', 'created_at')
     search_fields = ('name',)
-    list_filter = ('active',)
 
 
 @admin.register(models.DiamondStoneRate)
@@ -122,7 +110,6 @@ class DiamondStoneRateAdmin(admin.ModelAdmin):
         'cut', 'quality', 'pointer', 'rate', 'pc',
         'all_customers', 'active',
     )
-    list_filter = ['stone', 'color', 'cut', 'pc', 'all_customers', 'active']
     filter_horizontal = ('customers',)
 
 
@@ -135,5 +122,4 @@ class ColorStoneRateAdmin(admin.ModelAdmin):
         'cut', 'quality', 'pointer', 'rate', 'pc',
         'all_customers', 'active',
     )
-    list_filter = ['stone', 'color', 'cut', 'pc', 'all_customers', 'active']
     filter_horizontal = ('customers',)

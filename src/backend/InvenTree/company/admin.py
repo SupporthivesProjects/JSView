@@ -49,12 +49,6 @@ class CompanyAdmin(admin.ModelAdmin):
         'tax_id',
     ]
 
-    list_filter = (
-        'active',
-        'is_customer',
-        'is_supplier',
-        'is_manufacturer',
-    )
 
 
 class SupplierPriceBreakInline(admin.TabularInline):

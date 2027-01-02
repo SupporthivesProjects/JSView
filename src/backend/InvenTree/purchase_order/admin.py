@@ -20,7 +20,6 @@ class PurchaseOrderAdmin(admin.ModelAdmin):
         'pono', 'potype', 'pocategory', 'podate',
         'prepby', 'customerid', 'vendorid', 'tqty', 'active',
     ]
-    list_filter = ['potype', 'pocategory', 'active']
     search_fields = ['pono', 'customer_pono', 'prepby__username']
     autocomplete_fields = ['prepby', 'customerid', 'vendorid', 'stampid', 'acexeid', 'termsid', 'linkid']
     inlines = [PurchaseOrderLineInline]
@@ -31,7 +30,6 @@ class PurchaseOrderLineAdmin(admin.ModelAdmin):
     list_display = [
         'poid', 'costcardid', 'styleno', 'vstyleno', 'qty',
     ]
-    list_filter = ['active']
     search_fields = ['styleno', 'vstyleno']
 
 
@@ -47,7 +45,6 @@ class POCostCardAdmin(admin.ModelAdmin):
         'poid', 'costcardno', 'our_style_no',
         'vendor', 'final_amount', 'active',
     ]
-    list_filter = ['active']
     inlines = [POCostCardLineInline]
 
 
@@ -57,4 +54,3 @@ class POCostCardLineAdmin(admin.ModelAdmin):
         'po_costcard', 'etype', 'stone',
         'shape', 'pcs', 'cts', 'rate', 'amount',
     ]
-    list_filter = ['etype', 'active']

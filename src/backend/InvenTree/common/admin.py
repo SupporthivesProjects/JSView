@@ -28,7 +28,6 @@ class ParameterAdmin(admin.ModelAdmin):
     )
 
     autocomplete_fields = ('template', 'updated_by')
-    list_filter = ('template', 'model_type', 'updated_by')
     search_fields = ('template__name', 'data', 'note')
 
 
@@ -45,7 +44,6 @@ class SelectionListAdmin(admin.ModelAdmin):
 
     list_display = ('name', 'description', 'active', 'locked')
     search_fields = ('name', 'description')
-    list_filter = ('active', 'locked')
 
     inlines = [SelectionListEntryInlineAdmin]
 
@@ -70,7 +68,6 @@ class AttachmentAdmin(admin.ModelAdmin):
         'upload_date',
     )
 
-    list_filter = ['model_type', 'upload_user']
 
     readonly_fields = ['file_size', 'upload_date', 'upload_user']
 
@@ -83,7 +80,6 @@ class DataOutputAdmin(admin.ModelAdmin):
 
     list_display = ('user', 'created', 'output_type', 'output')
 
-    list_filter = ('user', 'output_type')
 
     def has_add_permission(self, request):
         """Prevent addition of new DataOutput objects via the admin interface."""
@@ -100,7 +96,6 @@ class BarcodeScanResultAdmin(admin.ModelAdmin):
 
     list_display = ('data', 'timestamp', 'user', 'endpoint', 'result')
 
-    list_filter = ('user', 'endpoint', 'result')
 
     def has_add_permission(self, request):
         """Prevent addition of new BarcodeScanResult objects via the admin interface."""
@@ -116,7 +111,6 @@ class ProjectCodeAdmin(admin.ModelAdmin):
     """Admin settings for ProjectCode."""
 
     list_display = ('code', 'description', 'active')
-    list_filter = ('active',)
 
     search_fields = ('code', 'description')
 
@@ -183,7 +177,6 @@ class NotificationMessageAdmin(admin.ModelAdmin):
         'source_object',
     )
 
-    list_filter = ('category', 'read', 'user')
 
     search_fields = ('name', 'category', 'message')
 

@@ -19,7 +19,6 @@ class ApiTokenAdmin(admin.ModelAdmin):
     """Admin class for the ApiToken model."""
 
     list_display = ('token', 'user', 'name', 'expiry', 'active')
-    list_filter = ('user', 'revoked')
     fields = (
         'token',
         'user',

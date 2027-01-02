@@ -71,7 +71,6 @@ class PluginConfigAdmin(admin.ModelAdmin):
         'is_installed',
         'is_package',
     ]
-    list_filter = ['active']
     actions = [plugin_activate, plugin_deactivate]
     inlines = [PluginSettingInline, PluginUserSettingInline]
     exclude = ['metadata']

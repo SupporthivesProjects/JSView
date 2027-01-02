@@ -36,7 +36,6 @@ class DataImportSessionAdmin(admin.ModelAdmin):
 
     list_display = ['id', 'data_file', 'status', 'user']
 
-    list_filter = ['status']
 
     inlines = [DataImportColumnMapAdmin]
 
