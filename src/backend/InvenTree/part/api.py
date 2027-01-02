@@ -2232,3 +2232,4 @@ cards_api_urls = [
         name='api-costcard-representation',
     ),
 ]
+part_api_urls += cards_api_urls
